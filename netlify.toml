@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Runs MyHub's Next.js pages + API routes as Netlify functions
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[functions]
+  # MyHub zips/uploads live in the Turso cloud DB, but keep a little
+  # extra headroom for multipart upload parsing
+  included_files = []

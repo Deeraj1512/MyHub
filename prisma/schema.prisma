@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:/home/z/my-project/db/myhub.db"
+}
+
+// An app hosted inside MyHub (e.g. Blueprint, Wave, Prompt Optimizer)
+model App {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique // used in the live URL: /api/serve/{slug}
+  description  String?
+  iconData     Bytes? // profile picture of the app, stored in the DB like everything else
+  iconMime     String? // e.g. "image/png" — null means "no custom pic, show the letter tile"
+  githubRepo   String? // "owner/repo" when connected to GitHub
+  githubBranch String?
+  githubFolder String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deploys      Deploy[]
+}
+
+// One version of an app (like a Netlify deploy)
+model Deploy {
+  id        String   @id @default(cuid())
+  appId     String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  version   Int
+  source    String // "upload" | "github" | "seed"
+  status    String // "ready" | "failed"
+  fileCount Int      @default(0)
+  totalSize Int      @default(0) // bytes
+  message   String?
+  log       String? // Netlify-style deploy log (plain text)
+  createdAt DateTime @default(now())
+  files     DeployFile[]
+
+  @@index([appId])
+}
+
+// A single static file belonging to a deploy (stored inside the DB so free hosting keeps it forever)
+model DeployFile {
+  id       String @id @default(cuid())
+  deployId String
+  deploy   Deploy @relation(fields: [deployId], references: [id], onDelete: Cascade)
+  path     String // relative path inside the app, e.g. "index.html", "assets/app.js"
+  mime     String
+  size     Int
+  content  Bytes
+
+  @@unique([deployId, path])
+  @@index([deployId])
+}
+
+// Global settings (single row)
+model Setting {
+  id              String    @id @default("main")
+  githubToken     String?   // optional GitHub personal access token
+  hubIconData     Bytes? // profile picture of MyHub itself (shown as favicon, header logo, home-screen icon)
+  hubIconMime     String? // e.g. "image/png" — null means "use the built-in default logo"
+  hubIconUpdatedAt DateTime? // bumped on every change so browsers reload the picture
+}
