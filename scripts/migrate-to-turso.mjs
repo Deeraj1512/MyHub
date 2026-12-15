@@ -13,7 +13,7 @@ if (!TURSO_URL || !TURSO_TOKEN) {
 const src = createClient({ url: LOCAL })
 const dst = createClient({ url: TURSO_URL, authToken: TURSO_TOKEN })
 
-async function copyTable(table, columns, transform) {
+async function copyTable(table, columns, transform, mode) {
   const res = await src.execute(`SELECT * FROM "${table}"`)
   let count = 0
   for (const row of res.rows) {
@@ -24,7 +24,7 @@ async function copyTable(table, columns, transform) {
     })
     const placeholders = columns.map(() => '?').join(', ')
     await dst.execute({
-      sql: `INSERT OR IGNORE INTO "${table}" (${columns.map((c) => `"${c}"`).join(', ')}) VALUES (${placeholders})`,
+      sql: `INSERT OR ${mode === 'REPLACE' ? 'REPLACE' : 'IGNORE'} INTO "${table}" (${columns.map((c) => `"${c}"`).join(', ')}) VALUES (${placeholders})`,
       args: values,
     })
     count++
@@ -36,7 +36,7 @@ async function copyTable(table, columns, transform) {
 await copyTable('App', ['id', 'name', 'slug', 'description', 'iconData', 'iconMime', 'githubRepo', 'githubBranch', 'githubFolder', 'createdAt', 'updatedAt'])
 await copyTable('Deploy', ['id', 'appId', 'version', 'source', 'status', 'fileCount', 'totalSize', 'message', 'log', 'createdAt'])
 await copyTable('DeployFile', ['id', 'deployId', 'path', 'mime', 'size', 'content'])
-await copyTable('Setting', ['id', 'githubToken', 'hubIconData', 'hubIconMime', 'hubIconUpdatedAt'])
+await copyTable('Setting', ['id', 'githubToken', 'hubIconData', 'hubIconMime', 'hubIconUpdatedAt'], null, 'REPLACE')
 
 // sanity: counts on the destination
 for (const t of ['App', 'Deploy', 'DeployFile', 'Setting']) {
